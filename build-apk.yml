@@ -1,0 +1,52 @@
+name: Build Astra APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Забрать код
+        uses: actions/checkout@v4
+
+      - name: Поставить Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Поставить Gradle
+        uses: gradle/actions/setup-gradle@v3
+
+      - name: Скачать модели (Vosk, Piper Ирина, Tesseract)
+        run: |
+          mkdir -p app/src/main/assets/model app/src/main/assets/piper app/src/main/assets/tessdata
+
+          # --- Vosk: распознавание речи (офлайн, русский) ---
+          curl -L -o vosk.zip https://alphacephei.com/vosk/models/vosk-model-small-ru-0.22.zip
+          unzip -o vosk.zip
+          mv vosk-model-small-ru-0.22/* app/src/main/assets/model/
+          rm vosk.zip
+
+          # --- Piper: живой женский голос Ирина ---
+          BASE=https://huggingface.co/rhasspy/piper-voices/resolve/v1.0.0/ru/ru_RU/irina/medium
+          curl -L -o app/src/main/assets/piper/ru_RU-irina-medium.onnx "$BASE/ru_RU-irina-medium.onnx"
+          curl -L -o app/src/main/assets/piper/tokens.txt "$BASE/tokens.txt"
+
+          # --- Tesseract: русский язык для чтения учебников ---
+          curl -L -o app/src/main/assets/tessdata/rus.traineddata \
+            https://github.com/tesseract-ocr/tessdata_fast/raw/main/rus.traineddata
+
+      - name: Собрать APK
+        run: |
+          chmod +x gradlew || true
+          if [ -f gradlew ]; then ./gradlew assembleDebug; else gradle assembleDebug; fi
+
+      - name: Выложить APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Astra-apk
+          path: app/build/outputs/apk/debug/app-debug.apk
