@@ -174,7 +174,7 @@ class Speech(private val context: Context) {
     }
 
     fun pauseListening() {
-        try { vosk?.stopListening() } catch (e: Exception) {}
+        try { vosk?.stop() } catch (e: Exception) {}
     }
 
     fun resumeListening() {
