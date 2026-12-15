@@ -46,17 +46,20 @@ jobs:
         run: |
           mkdir -p app/libs
           ok=0
-          for name in sherpa-onnx-1.10.30.aar sherpa-onnx-1.10.30-android.aar sherpa-onnx-android-1.10.30.aar; do
-            echo "Пробую: $name"
-            if curl -fL -o app/libs/sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.10.30/$name"; then
+          for u in \
+            "v1.13.0/sherpa-onnx-1.13.0.aar" \
+            "v1.13.0/sherpa-onnx-v1.13.0.aar" \
+            "v2.0.2/sherpa-onnx-2.0.2.aar"; do
+            echo "Пробую: $u"
+            if curl -fL -o app/libs/sherpa-onnx.aar "https://github.com/k2-fsa/sherpa-onnx/releases/download/$u"; then
               ok=1
-              echo "Скачалось: $name"
+              echo "Скачалось: $u"
               break
             fi
           done
           if [ $ok -ne 1 ]; then
-            echo "== Не нашёл AAR, показываю список файлов релиза =="
-            curl -sL https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/tags/v1.10.30 | grep -o '"name": *"[^"]*"' | head -60
+            echo "== Не нашёл AAR, показываю список файлов релиза v1.13.0 =="
+            curl -sL https://api.github.com/repos/k2-fsa/sherpa-onnx/releases/tags/v1.13.0 | grep -o '"name": *"[^"]*"' | head -60
             exit 1
           fi
           ls -la app/libs/
