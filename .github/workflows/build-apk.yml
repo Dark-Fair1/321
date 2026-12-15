@@ -42,10 +42,33 @@ jobs:
           curl -L -o app/src/main/assets/tessdata/rus.traineddata \
             https://github.com/tesseract-ocr/tessdata_fast/raw/main/rus.traineddata
 
+      - name: Подключить зеркала Maven
+        run: |
+          mkdir -p ~/.gradle
+          cat > ~/.gradle/init.gradle <<'EOF'
+          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def ALIYUN = 'https://maven.aliyun.com/repository/public/'
+          def ALIYUN_PLUGINS = 'https://maven.aliyun.com/repository/gradle-plugin/'
+          allprojects {
+              buildscript {
+                  repositories {
+                      maven { url MIRROR }
+                      maven { url ALIYUN }
+                      maven { url ALIYUN_PLUGINS }
+                  }
+              }
+              repositories {
+                  maven { url MIRROR }
+                  maven { url ALIYUN }
+                  maven { url ALIYUN_PLUGINS }
+              }
+          }
+          EOF
+
       - name: Собрать APK
         run: |
           chmod +x gradlew || true
-          if [ -f gradlew ]; then ./gradlew assembleDebug; else gradle assembleDebug; fi
+          if [ -f gradlew ]; then ./gradlew --init-script ~/.gradle/init.gradle assembleDebug; else gradle --init-script ~/.gradle/init.gradle assembleDebug; fi
 
       - name: Выложить APK
         uses: actions/upload-artifact@v4
