@@ -56,8 +56,8 @@ class AstraView(context: Context) : View(context) {
         if (jumpStart > 0 && jt < 1f) jump = -(70f * scale) * sin(jt * Math.PI).toFloat()
 
         // живое покачивание в покое
-        val sway = sin(now / 900.0) * 9f * scale
-        val bob = sin(now / 1300.0) * 5f * scale
+        val sway = (sin(now / 900.0) * 9.0).toFloat() * scale
+        val bob = (sin(now / 1300.0) * 5.0).toFloat() * scale
 
         // моргание: раз в 3-5 секунд
         if (now - lastBlink > 3000 && now - lastBlink < 3180) {
@@ -87,7 +87,7 @@ class AstraView(context: Context) : View(context) {
     }
 
     private fun drawLegs(canvas: Canvas, s: Float, now: Long) {
-        val swing = sin(now / 1100.0) * 6f * s
+        val swing = (sin(now / 1100.0) * 6.0).toFloat() * s
         p.style = Paint.Style.FILL
         p.color = Color.rgb(40, 38, 55)
         // две ноги
@@ -117,8 +117,8 @@ class AstraView(context: Context) : View(context) {
 
     private fun drawArms(canvas: Canvas, s: Float, now: Long) {
         val waving = (now - waveStart) < 2200 && waveStart > 0
-        val waveAngle = if (waving) sin(now / 130.0) * 30f else 0f
-        val idle = sin(now / 1000.0) * 4f
+        val waveAngle = if (waving) (sin(now / 130.0) * 30.0).toFloat() else 0f
+        val idle = (sin(now / 1000.0) * 4.0).toFloat()
 
         // левая рука (спокойно опущена)
         p.color = Color.rgb(244, 244, 250)
@@ -147,7 +147,7 @@ class AstraView(context: Context) : View(context) {
 
     private fun drawHead(canvas: Canvas, s: Float, now: Long) {
         val headY = -640f * s
-        val nod = sin(now / 1400.0) * 4f * s
+        val nod = (sin(now / 1400.0) * 4.0).toFloat() * s
 
         // волосы сзади (светлая коса)
         p.color = Color.rgb(242, 214, 160)
@@ -219,7 +219,7 @@ class AstraView(context: Context) : View(context) {
         p.style = Paint.Style.FILL
         val mouthY = headY + 68f * s + nod
         if (talking) {
-            val openAmount = (0.5f + 0.5f * sin(now / 110.0)) * 14f * s
+            val openAmount = (0.5 + 0.5 * sin(now / 110.0)).toFloat() * 14f * s
             p.color = Color.rgb(210, 80, 90)
             canvas.drawOval(RectF(-26f * s, mouthY - openAmount, 26f * s, mouthY + openAmount + 6f * s), p)
         } else {
