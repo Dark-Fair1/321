@@ -4,11 +4,13 @@ import android.content.Context
 import android.media.*
 import com.k2fsa.sherpa.onnx.OfflineTts
 import com.k2fsa.sherpa.onnx.OfflineTtsConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
+import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.k2fsa.sherpa.onnx.GeneratedAudio
-import com.k2fsa.vosk.android.Model
-import com.k2fsa.vosk.android.RecognitionListener
-import com.k2fsa.vosk.android.Recognizer
-import com.k2fsa.vosk.android.SpeechService
+import com.alphacephei.vosk.android.Model
+import com.alphacephei.vosk.android.RecognitionListener
+import com.alphacephei.vosk.android.Recognizer
+import com.alphacephei.vosk.android.SpeechService
 import org.json.JSONObject
 import java.io.File
 
@@ -53,11 +55,15 @@ class Speech(private val context: Context) {
             val model = File(dir, "ru_RU-irina-medium.onnx")
             if (model.exists()) {
                 val cfg = OfflineTtsConfig(
-                    modelPath = model.absolutePath,
-                    tokensPath = File(dir, "tokens.txt").absolutePath,
-                    dataDirPath = dir.absolutePath
+                    model = OfflineTtsModelConfig(
+                        vits = OfflineTtsVitsModelConfig(
+                            model = model.absolutePath,
+                            tokens = File(dir, "tokens.txt").absolutePath,
+                            dataDir = dir.absolutePath
+                        )
+                    )
                 )
-                tts = OfflineTts(cfg)
+                tts = OfflineTts(null, cfg)
                 return
             }
         } catch (e: Exception) { tts = null }
@@ -113,7 +119,7 @@ class Speech(private val context: Context) {
             )
             track.setNotificationMarkerPosition(samples.size)
             track.setPlaybackPositionUpdateListener(object :
-                AudioTrack.PositionNotificationListener {
+                AudioTrack.OnPlaybackPositionUpdateListener {
                 override fun onMarkerReached(t: AudioTrack?) {
                     try { track.stop(); track.release() } catch (e: Exception) {}
                     isSpeaking = false
@@ -122,7 +128,7 @@ class Speech(private val context: Context) {
                 }
                 override fun onPeriodicNotification(t: AudioTrack?) {}
             })
-            track.write(samples, 0, samples.size)
+            track.write(samples, 0, samples.size, AudioTrack.WRITE_BLOCKING)
             track.play()
         } catch (e: Exception) {
             isSpeaking = false
@@ -146,9 +152,6 @@ class Speech(private val context: Context) {
                         awake = true
                         listener?.onWake()
                     }
-                }
-                override fun onPartialResults(hypothesis: String?) {
-                    onPartialResult(hypothesis)
                 }
                 override fun onResult(hypothesis: String?) {
                     val text = JSONObject(hypothesis ?: return).optString("text", "")
