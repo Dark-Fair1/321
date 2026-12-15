@@ -42,6 +42,15 @@ jobs:
           curl -L -o app/src/main/assets/tessdata/rus.traineddata \
             https://github.com/tesseract-ocr/tessdata_fast/raw/main/rus.traineddata
 
+      - name: Скачать библиотеки (Vosk и sherpa-onnx AAR)
+        run: |
+          mkdir -p app/libs
+          curl -L -o app/libs/vosk-android.aar \
+            https://github.com/alphacep/vosk-api/releases/download/v0.3.47/vosk-android-0.3.47.aar
+          curl -L -o app/libs/sherpa-onnx.aar \
+            https://github.com/k2-fsa/sherpa-onnx/releases/download/v1.10.30/sherpa-onnx-android-1.10.30.aar
+          ls -la app/libs/
+
       - name: Подключить зеркала Maven
         run: |
           mkdir -p ~/.gradle
@@ -53,28 +62,28 @@ jobs:
           def ALIYUN_PLUGINS = 'https://maven.aliyun.com/repository/gradle-plugin/'
           def JITPACK = 'https://jitpack.io/'
 
-          def mirrorRepos = {
-              maven { url GOOGLE }
-              maven { url CENTRAL_MIRROR }
-              maven { url ALIYUN_GOOGLE }
-              maven { url ALIYUN_PUBLIC }
-              maven { url ALIYUN_PLUGINS }
-              maven { url JITPACK }
+          def addRepos(handler) {
+              handler.maven { url GOOGLE }
+              handler.maven { url CENTRAL_MIRROR }
+              handler.maven { url ALIYUN_GOOGLE }
+              handler.maven { url ALIYUN_PUBLIC }
+              handler.maven { url ALIYUN_PLUGINS }
+              handler.maven { url JITPACK }
           }
 
           allprojects {
               buildscript {
                   repositories.clear()
-                  repositories mirrorRepos
+                  addRepos(repositories)
               }
               repositories.clear()
-              repositories mirrorRepos
+              addRepos(repositories)
           }
 
           settingsEvaluated { settings ->
               def mgmt = settings.dependencyResolutionManagement
               mgmt.repositories.clear()
-              mgmt.repositories mirrorRepos
+              addRepos(mgmt.repositories)
           }
           EOF
 
