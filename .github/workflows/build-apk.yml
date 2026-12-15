@@ -46,22 +46,35 @@ jobs:
         run: |
           mkdir -p ~/.gradle
           cat > ~/.gradle/init.gradle <<'EOF'
-          def MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
-          def ALIYUN = 'https://maven.aliyun.com/repository/public/'
+          def GOOGLE = 'https://dl.google.com/dl/android/maven2/'
+          def CENTRAL_MIRROR = 'https://maven-central.storage-download.googleapis.com/maven2/'
+          def ALIYUN_PUBLIC = 'https://maven.aliyun.com/repository/public/'
+          def ALIYUN_GOOGLE = 'https://maven.aliyun.com/repository/google/'
           def ALIYUN_PLUGINS = 'https://maven.aliyun.com/repository/gradle-plugin/'
+          def JITPACK = 'https://jitpack.io/'
+
+          def mirrorRepos = {
+              maven { url GOOGLE }
+              maven { url CENTRAL_MIRROR }
+              maven { url ALIYUN_GOOGLE }
+              maven { url ALIYUN_PUBLIC }
+              maven { url ALIYUN_PLUGINS }
+              maven { url JITPACK }
+          }
+
           allprojects {
               buildscript {
-                  repositories {
-                      maven { url MIRROR }
-                      maven { url ALIYUN }
-                      maven { url ALIYUN_PLUGINS }
-                  }
+                  repositories.clear()
+                  repositories mirrorRepos
               }
-              repositories {
-                  maven { url MIRROR }
-                  maven { url ALIYUN }
-                  maven { url ALIYUN_PLUGINS }
-              }
+              repositories.clear()
+              repositories mirrorRepos
+          }
+
+          settingsEvaluated { settings ->
+              def mgmt = settings.dependencyResolutionManagement
+              mgmt.repositories.clear()
+              mgmt.repositories mirrorRepos
           }
           EOF
 
