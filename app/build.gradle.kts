@@ -35,11 +35,11 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.6.1")
     implementation("androidx.lifecycle:lifecycle-runtime-ktx:2.7.0")
 
-    // слух: офлайн-распознавание Vosk
-    implementation("com.alphacephei:vosk-android:0.3.71")
+    // слух: офлайн-распознавание Vosk (реальная версия из Maven Central)
+    implementation("com.alphacephei:vosk-android:0.3.50")
 
-    // голос: живой Piper через sherpa-onnx (JitPack)
-    implementation("com.github.k2-fsa:sherpa-onnx:v1.10.30")
+    // голос: Piper через sherpa-onnx (официальный артефакт в Maven Central)
+    implementation("com.k2fsa.sherpa.onnx:sherpa-onnx-android:1.10.30")
 
     // чтение учебников: Tesseract (офлайн, русский)
     implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
