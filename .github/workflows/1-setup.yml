@@ -1,0 +1,46 @@
+name: Подготовка проекта
+on: push
+permissions:
+  contents: write
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Скачать проект
+        uses: actions/checkout@v4
+
+      - name: Разложить файлы
+        run: |
+          if [ -d astra-apk ]; then
+            cp -a astra-apk/. .
+            rm -rf astra-apk
+          fi
+          mkdir -p app/src/main/java/com/astra/assistant app/src/main/res/xml
+          for f in MainActivity AstraModel AstraView Brain Speech Memory Config WebSearch AstraCamera; do
+            if [ -f "$f.kt" ] && [ ! -f "app/src/main/java/com/astra/assistant/$f.kt" ]; then
+              mv "$f.kt" app/src/main/java/com/astra/assistant/
+            fi
+          done
+          if [ -f AndroidManifest.xml ] && [ ! -f app/src/main/AndroidManifest.xml ]; then
+            mv AndroidManifest.xml app/src/main/
+          fi
+          if [ -f file_paths.xml ] && [ ! -f app/src/main/res/xml/file_paths.xml ]; then
+            mv file_paths.xml app/src/main/res/xml/
+          fi
+          mkdir -p .github/workflows
+          if [ -f build-apk.yml ] && [ ! -f .github/workflows/build-apk.yml ]; then
+            mv build-apk.yml .github/workflows/build-apk.yml
+          fi
+
+      - name: Сохранить изменения
+        run: |
+          git config user.name "Astra Bot"
+          git config user.email "astra@bot.local"
+          if [ -n "$(git status --porcelain)" ]; then
+            git add -A
+            git commit -m "Разложил файлы по папкам"
+            git push
+            echo "Файлы разложены, запускается сборка"
+          else
+            echo "Всё уже на своих местах"
+          fi
