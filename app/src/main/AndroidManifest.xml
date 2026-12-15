@@ -7,7 +7,6 @@
 
     <application
         android:label="Астра"
-        android:icon="@mipmap/ic_launcher"
         android:theme="@style/Theme.AppCompat.NoActionBar"
         android:supportsRtl="true">
 
