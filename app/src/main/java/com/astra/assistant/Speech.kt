@@ -7,10 +7,10 @@ import com.k2fsa.sherpa.onnx.OfflineTtsConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsModelConfig
 import com.k2fsa.sherpa.onnx.OfflineTtsVitsModelConfig
 import com.k2fsa.sherpa.onnx.GeneratedAudio
-import com.alphacephei.vosk.android.Model
-import com.alphacephei.vosk.android.RecognitionListener
-import com.alphacephei.vosk.android.Recognizer
-import com.alphacephei.vosk.android.SpeechService
+import org.vosk.Model
+import org.vosk.Recognizer
+import org.vosk.android.RecognitionListener
+import org.vosk.android.SpeechService
 import org.json.JSONObject
 import java.io.File
 
@@ -33,6 +33,31 @@ class Speech(private val context: Context) {
     private var systemTts: android.speech.tts.TextToSpeech? = null
     private var isSpeaking = false
     private var awake = false
+
+    // Слушатель vosk: передаётся в startListening(), а не через addListener
+    private val voskListener = object : RecognitionListener {
+        override fun onPartialResult(hypothesis: String?) {
+            if (isSpeaking) return
+            val partial = JSONObject(hypothesis ?: return).optString("partial", "")
+            if (!awake && partial.lowercase().contains("астра")) {
+                awake = true
+                listener?.onWake()
+            }
+        }
+        override fun onResult(hypothesis: String?) {
+            val text = JSONObject(hypothesis ?: return).optString("text", "")
+            if (awake && text.isNotBlank()) {
+                awake = false
+                listener?.onCommand(text)
+            }
+        }
+        override fun onFinalResult(hypothesis: String?) { onResult(hypothesis) }
+        override fun onError(e: Exception?) {}
+        override fun onTimeout() {
+            // после тишины снова слушаем - слово "Астра" можно сказать в любой момент
+            resumeListening()
+        }
+    }
 
     fun start() {
         initTts()
@@ -144,31 +169,7 @@ class Speech(private val context: Context) {
             val model = Model("${context.filesDir.absolutePath}/model")
             val rec = Recognizer(model, 16000.0f)
             vosk = SpeechService(rec, 16000.0f)
-            vosk?.addListener(object : RecognitionListener {
-                override fun onPartialResult(hypothesis: String?) {
-                    if (isSpeaking) return
-                    val partial = JSONObject(hypothesis ?: return).optString("partial", "")
-                    if (!awake && partial.lowercase().contains("астра")) {
-                        awake = true
-                        listener?.onWake()
-                    }
-                }
-                override fun onResult(hypothesis: String?) {
-                    val text = JSONObject(hypothesis ?: return).optString("text", "")
-                    if (awake && text.isNotBlank()) {
-                        awake = false
-                        listener?.onCommand(text)
-                    }
-                }
-                override fun onFinalResult(hypothesis: String?) {
-                    onResult(hypothesis)
-                }
-                override fun onError(e: Exception?) {}
-                override fun onTimeout() {
-                    // после тишины снова слушаем - слово "Астра" можно сказать в любой момент
-                    resumeListening()
-                }
-            })
+            resumeListening()
         } catch (e: Exception) { vosk = null }
     }
 
@@ -177,6 +178,6 @@ class Speech(private val context: Context) {
     }
 
     fun resumeListening() {
-        try { if (!isSpeaking) vosk?.startListening() } catch (e: Exception) {}
+        try { if (!isSpeaking) vosk?.startListening(voskListener) } catch (e: Exception) {}
     }
 }
